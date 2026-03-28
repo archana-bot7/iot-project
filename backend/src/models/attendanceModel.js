@@ -43,6 +43,38 @@ exports.getAttendanceByUser = async (personnelId) => {
   return Object.keys(data).map(key => ({ id: key, ...data[key] }));
 };
 
+exports.getAllAttendance = async (date) => {
+  const snapshot = await db.ref("attendance").once("value");
+  if (!snapshot.exists()) return [];
+  const data = snapshot.val();
+  let results = Object.keys(data).map(key => ({ id: key, ...data[key] }));
+  if (date) {
+    results = results.filter(r => r.check_in && r.check_in.startsWith(date));
+  }
+  return results;
+};
+
+exports.updateAttendance = async (uid, date, attendanceData) => {
+  // Find record for this uid and date
+  const snapshot = await db.ref("attendance").once("value");
+  if (!snapshot.exists()) {
+    // Create new if not exists
+    const newRef = db.ref("attendance").push();
+    await newRef.set({ personnel_id: uid, ...attendanceData, date });
+    return { id: newRef.key, personnel_id: uid, ...attendanceData, date };
+  }
+  const data = snapshot.val();
+  const key = Object.keys(data).find(k => data[k].personnel_id === uid && data[k].check_in && data[k].check_in.startsWith(date));
+  if (key) {
+    await db.ref(`attendance/${key}`).update(attendanceData);
+    return { id: key, personnel_id: uid, ...attendanceData };
+  } else {
+    const newRef = db.ref("attendance").push();
+    await newRef.set({ personnel_id: uid, ...attendanceData, date });
+    return { id: newRef.key, personnel_id: uid, ...attendanceData, date };
+  }
+};
+
 // Alert-related model functions
 exports.createAlert = async (personnelId, type, message) => {
   const newRef = db.ref("alerts").push();

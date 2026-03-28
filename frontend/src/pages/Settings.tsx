@@ -12,11 +12,11 @@ const Settings = () => {
         {[
           {
             title: "Database",
-            description: "Backend connection settings",
+            description: "Firebase Realtime Database connection settings",
             icon: Database,
             items: [
               { label: "Host", value: "firestore.googleapis.com" },
-              { label: "Project ID", value: "capstone-backend-****" },
+              { label: "Project ID", value: "iot-attendance-b31d6" },
               { label: "Status", value: "Connected", isStatus: true },
             ],
           },
@@ -32,10 +32,10 @@ const Settings = () => {
           },
           {
             title: "Authentication",
-            description: "Backend Auth settings",
+            description: "Firebase Auth settings",
             icon: Shield,
             items: [
-              { label: "Provider", value: "Backend Auth" },
+              { label: "Provider", value: "Firebase Auth" },
               { label: "Methods", value: "Email, Google OAuth" },
               { label: "JWT Expiry", value: "1 hour" },
             ],

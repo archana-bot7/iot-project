@@ -2,7 +2,7 @@ const http = require("http");
 const app = require("./app");
 const initWebSocket = require("./config/websocket");
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5000;
 
 process.on("unhandledRejection", (reason, promise) => {
   console.error("Unhandled Rejection at:", promise, "reason:", reason);
@@ -23,5 +23,9 @@ try {
 server.listen(PORT, () => {
   console.log(`🚀 Server running at http://localhost:${PORT}`);
 });
+
+// Start geofence listener
+const { startGeofenceListener } = require("./controllers/geofenceController");
+startGeofenceListener();
 
 

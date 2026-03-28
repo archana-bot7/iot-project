@@ -1,27 +1,19 @@
-import { useState } from "react";
-import { Search, Plus, MoreHorizontal, Mail, Phone } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Search, Plus, MoreHorizontal, Mail, Phone, Edit2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
-interface Employee {
-  id: number;
+interface Student {
+  id: string; // Firebase key
   name: string;
-  email: string;
-  department: string;
-  position: string;
-  status: "active" | "inactive" | "on-leave";
-  phone: string;
+  email?: string;
+  department?: string;
+  position?: string;
+  status?: "active" | "inactive" | "on-leave";
+  phone?: string;
+  rfid_uid?: string;
+  esp_id?: string;
 }
-
-const mockEmployees: Employee[] = [
-  { id: 1, name: "Juan Dela Cruz", email: "juan@company.com", department: "Engineering", position: "Software Developer", status: "active", phone: "+63 912 345 6789" },
-  { id: 2, name: "Maria Santos", email: "maria@company.com", department: "HR", position: "HR Manager", status: "active", phone: "+63 923 456 7890" },
-  { id: 3, name: "Pedro Reyes", email: "pedro@company.com", department: "Engineering", position: "QA Engineer", status: "on-leave", phone: "+63 934 567 8901" },
-  { id: 4, name: "Ana Garcia", email: "ana@company.com", department: "Finance", position: "Accountant", status: "active", phone: "+63 945 678 9012" },
-  { id: 5, name: "Carlos Mendoza", email: "carlos@company.com", department: "Marketing", position: "Marketing Lead", status: "inactive", phone: "+63 956 789 0123" },
-  { id: 6, name: "Rosa Aquino", email: "rosa@company.com", department: "Engineering", position: "DevOps Engineer", status: "active", phone: "+63 967 890 1234" },
-  { id: 7, name: "Miguel Torres", email: "miguel@company.com", department: "Operations", position: "Operations Manager", status: "active", phone: "+63 978 901 2345" },
-  { id: 8, name: "Elena Bautista", email: "elena@company.com", department: "Finance", position: "Financial Analyst", status: "active", phone: "+63 989 012 3456" },
-];
 
 const statusStyles: Record<string, string> = {
   active: "bg-success/10 text-success",
@@ -30,25 +22,78 @@ const statusStyles: Record<string, string> = {
 };
 
 const Personnel = () => {
+  const [students, setStudents] = useState<Student[]>([]);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
 
-  const filtered = mockEmployees.filter(
+  const fetchStudents = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch("http://localhost:5000/api/personnel");
+      const result = await response.json();
+      if (result.success) {
+        setStudents(result.data);
+      }
+    } catch (error) {
+      console.error("Error fetching students:", error);
+      toast.error("Failed to fetch student data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  const handleEdit = (student: Student) => {
+    setEditingId(student.id);
+    setEditName(student.name || "");
+  };
+
+  const handleSave = async (id: string) => {
+    try {
+      const response = await fetch(`http://localhost:5000/api/personnel/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editName }),
+      });
+      const result = await response.json();
+      if (result.success) {
+        toast.success("Student updated");
+        setEditingId(null);
+        fetchStudents();
+      } else {
+        toast.error(result.error || "Update failed");
+      }
+    } catch (error) {
+      console.error("Error updating student:", error);
+      toast.error("Network error while updating");
+    }
+  };
+
+  const filtered = students.filter(
     (e) =>
-      e.name.toLowerCase().includes(search.toLowerCase()) ||
-      e.department.toLowerCase().includes(search.toLowerCase()) ||
-      e.position.toLowerCase().includes(search.toLowerCase())
+      (e.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (e.id || "").toLowerCase().includes(search.toLowerCase()) ||
+      (e.rfid_uid || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Personnel</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{mockEmployees.length} total employees</p>
+          <h1 className="text-2xl font-bold text-foreground">Personnel (Students)</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{students.length} total records from Firebase</p>
         </div>
+        <Button onClick={fetchStudents} variant="outline" className="mr-2">
+           Refresh
+        </Button>
         <Button>
           <Plus className="h-4 w-4" />
-          Add Employee
+          Add Student
         </Button>
       </div>
 
@@ -57,7 +102,7 @@ const Personnel = () => {
         <Search className="h-4 w-4 text-muted-foreground" />
         <input
           type="text"
-          placeholder="Search personnel..."
+          placeholder="Search students by name, ID, or RFID..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
@@ -66,57 +111,84 @@ const Personnel = () => {
 
       {/* Table */}
       <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Name</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Department</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Position</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contact</th>
-              <th className="px-6 py-3" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {filtered.map((emp) => (
-              <tr key={emp.id} className="transition-colors hover:bg-muted/30">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                      {emp.name.split(" ").map((n) => n[0]).join("")}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-card-foreground">{emp.name}</p>
-                      <p className="text-xs text-muted-foreground">{emp.email}</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 text-sm text-muted-foreground">{emp.department}</td>
-                <td className="px-6 py-4 text-sm text-muted-foreground">{emp.position}</td>
-                <td className="px-6 py-4">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${statusStyles[emp.status]}`}>
-                    {emp.status.replace("-", " ")}
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2">
-                    <button className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                      <Mail className="h-3.5 w-3.5" />
-                    </button>
-                    <button className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                      <Phone className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <button className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </button>
-                </td>
+        {loading ? (
+          <div className="flex h-32 items-center justify-center">
+            <p className="text-sm text-muted-foreground">Loading student records...</p>
+          </div>
+        ) : (
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">ID / Name</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">RFID UID</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">ESP ID</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-muted-foreground">
+                    No students found in Firebase
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((emp) => (
+                  <tr key={emp.id} className="transition-colors hover:bg-muted/30">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                          {(emp.name || "?")[0]}
+                        </div>
+                        <div>
+                          {editingId === emp.id ? (
+                            <div className="flex items-center gap-2">
+                              <input 
+                                className="rounded border border-input bg-background px-2 py-1 text-sm outline-none"
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                autoFocus
+                              />
+                              <button onClick={() => handleSave(emp.id)} className="text-success hover:text-success/80">
+                                <Check className="h-4 w-4" />
+                              </button>
+                              <button onClick={() => setEditingId(null)} className="text-destructive hover:text-destructive/80">
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <div>
+                                <p className="text-sm font-medium text-card-foreground">{emp.name || "Unnamed Student"}</p>
+                                <p className="text-xs text-muted-foreground">{emp.id}</p>
+                              </div>
+                              <button onClick={() => handleEdit(emp)} className="ml-1 text-muted-foreground hover:text-foreground">
+                                <Edit2 className="h-3 w-3" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm font-mono text-muted-foreground">{emp.rfid_uid || "—"}</td>
+                    <td className="px-6 py-4 text-sm font-mono text-muted-foreground">{emp.esp_id || "—"}</td>
+                    <td className="px-6 py-4">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${statusStyles[emp.status || "active"]}`}>
+                        {emp.status || "Active"}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <button className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { getUserAttendance } from "@/lib/firebase";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { CalendarDays, Clock, CheckCircle, XCircle, AlertTriangle, MinusCircle, LogOut } from "lucide-react";
@@ -21,23 +21,18 @@ const statusIcons: Record<string, any> = {
 };
 
 const EmployeeDashboard = () => {
-  const { uid, logout } = useAuth();
+  const { uid, signOut } = useAuth();
   const today = new Date().toISOString().split("T")[0];
 
   const { data: records = [], isLoading } = useQuery({
     queryKey: ["my-attendance", uid],
-    queryFn: async () => {
-      if (!uid) return [];
-      const res = await fetch(`http://localhost:5001/api/attendance?uid=${uid}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
+    queryFn: () => getUserAttendance(uid!),
     enabled: !!uid,
   });
 
   const sortedRecords = [...records].sort((a, b) => b.date.localeCompare(a.date));
-  const todayRecord = records.find((r: any) => r.date === today);
-  const presentDays = records.filter((r: any) => r.status === "present" || r.status === "late").length;
+  const todayRecord = records.find((r) => r.date === today);
+  const presentDays = records.filter((r) => r.status === "present" || r.status === "late").length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -46,14 +41,14 @@ const EmployeeDashboard = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary font-mono">
-              {uid?.substring(0, 2)}
+              {uid}
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground">My Attendance</h1>
               <p className="text-sm text-muted-foreground">UID: {uid}</p>
             </div>
           </div>
-          <Button variant="outline" onClick={logout}>
+          <Button variant="outline" onClick={signOut}>
             <LogOut className="h-4 w-4" /> Sign Out
           </Button>
         </div>

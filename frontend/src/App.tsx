@@ -7,8 +7,8 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import AppLayout from "@/components/AppLayout";
 import Login from "./pages/Login";
-import SignUp from "./pages/SignUp";
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminPage from "./pages/AdminPage";
+import AttendancePage from "./pages/AttendancePage";
 import EmployeeDashboard from "./pages/EmployeeDashboard";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
@@ -36,11 +36,18 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<SignUp />} />
             <Route element={<AdminLayout />}>
-              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin" element={<AdminPage />} />
               <Route path="/settings" element={<Settings />} />
             </Route>
+            <Route
+              path="/attendance"
+              element={
+                <ProtectedRoute>
+                  <AttendancePage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/employee"
               element={

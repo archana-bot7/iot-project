@@ -60,12 +60,13 @@ const Auth = () => {
               <tr key={log.id} className="transition-colors hover:bg-muted/30">
                 <td className="px-6 py-3.5">
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${log.event.includes("Failed")
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                      log.event.includes("Failed")
                         ? "bg-destructive/10 text-destructive"
                         : log.event.includes("Reset")
-                          ? "bg-warning/10 text-warning"
-                          : "bg-success/10 text-success"
-                      }`}
+                        ? "bg-warning/10 text-warning"
+                        : "bg-success/10 text-success"
+                    }`}
                   >
                     {log.event}
                   </span>
